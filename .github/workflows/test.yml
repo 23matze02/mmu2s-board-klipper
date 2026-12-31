@@ -1,0 +1,33 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'   # weekly, to notice changes in Klipper master
+
+jobs:
+  batch-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        klipper: ['v0.14.0', 'master']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Klipper3d/klipper
+          ref: ${{ matrix.klipper }}
+          path: klipper
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc binutils-avr
+          python3 -m venv venv
+          venv/bin/pip install -r klipper/scripts/klippy-requirements.txt
+
+      - name: Run tests
+        run: KLIPPER_DIR=$PWD/klipper PYTHON=$PWD/venv/bin/python test/run_tests.sh
